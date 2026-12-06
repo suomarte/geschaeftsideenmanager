@@ -42,6 +42,24 @@ angewendet werden:
 npx wrangler --config backend/wrangler.toml d1 execute geschaeftsideenmanager-db --local --file=backend/schema.sql
 ```
 
+### Privates Cloudflare-Staging
+
+Für ein geschütztes Staging-Deployment die Beispielkonfiguration kopieren und die von
+Cloudflare ausgegebene D1-Datenbank-ID eintragen:
+
+```bash
+cp backend/wrangler.staging.example.toml backend/wrangler.staging.toml
+npx wrangler login
+npx wrangler d1 create geschaeftsideenmanager-staging-db
+npx wrangler d1 migrations apply geschaeftsideenmanager-staging-db \
+  --remote --config backend/wrangler.staging.toml
+npx wrangler secret put STAGING_PASSWORD --config backend/wrangler.staging.toml
+npm run deploy:staging
+```
+
+Das Staging-Passwort wird nicht in Git gespeichert. Der Worker liefert Frontend und API
+unter derselben `workers.dev`-Adresse aus und fordert vor jedem Zugriff HTTP Basic Auth an.
+
 ## Qualitätssicherung
 
 ```bash

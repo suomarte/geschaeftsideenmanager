@@ -15,6 +15,9 @@ type Idea = {
 
 type Bindings = {
   DB: D1Database;
+  ASSETS?: Fetcher;
+  STAGING_AUTH_REQUIRED?: string;
+  STAGING_PASSWORD?: string;
 };
 
 type AppContext = Context<{ Bindings: Bindings }>;
@@ -27,6 +30,28 @@ const STATUSES: readonly IdeaStatus[] = [
 ];
 
 const app = new Hono<{ Bindings: Bindings }>();
+
+app.use('*', async (context, next) => {
+  if (context.env.STAGING_AUTH_REQUIRED !== 'true') {
+    await next();
+    return;
+  }
+
+  if (!context.env.STAGING_PASSWORD) {
+    return context.json({ error: 'Der Staging-Zugang ist nicht konfiguriert.' }, 500);
+  }
+
+  if (!isAuthorized(context.req.raw, context.env.STAGING_PASSWORD)) {
+    return new Response('Authentifizierung erforderlich.', {
+      status: 401,
+      headers: {
+        'WWW-Authenticate': 'Basic realm="Geschaeftsideenmanager Staging", charset="UTF-8"',
+      },
+    });
+  }
+
+  await next();
+});
 
 app.use('/api/*', cors());
 
@@ -134,9 +159,34 @@ app.delete('/api/ideas/:id', async (context) => {
   return context.body(null, 204);
 });
 
-app.notFound((context) => context.json({ error: 'Route nicht gefunden.' }, 404));
+app.notFound((context) => {
+  if (context.env.ASSETS) {
+    return context.env.ASSETS.fetch(context.req.raw);
+  }
+
+  return context.json({ error: 'Route nicht gefunden.' }, 404);
+});
 
 export default app;
+
+function isAuthorized(request: Request, password: string): boolean {
+  const authorization = request.headers.get('Authorization');
+  if (!authorization?.startsWith('Basic ')) {
+    return false;
+  }
+
+  try {
+    const credentials = atob(authorization.slice('Basic '.length));
+    const separatorIndex = credentials.indexOf(':');
+    return (
+      separatorIndex > 0 &&
+      credentials.slice(0, separatorIndex) === 'staging' &&
+      credentials.slice(separatorIndex + 1) === password
+    );
+  } catch {
+    return false;
+  }
+}
 
 async function parseIdeaInput(context: AppContext): Promise<
   | {

@@ -10,6 +10,7 @@
     "dev:backend": "npm --workspace backend run dev",
     "dev:frontend": "npm --workspace frontend run dev",
     "build": "npm-run-all build:backend build:frontend",
+    "deploy:staging": "npm run build && npx wrangler deploy --config backend/wrangler.staging.toml",
     "build:backend": "npm --workspace backend run build",
     "build:frontend": "npm --workspace frontend run build",
     "typecheck": "npm-run-all typecheck:backend typecheck:frontend",
