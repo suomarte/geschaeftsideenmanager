@@ -1,0 +1,10 @@
+name = "geschaeftsideenmanager-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-06"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "geschaeftsideenmanager-db"
+database_id = "local-development-database"
+migrations_dir = "migrations"
+
